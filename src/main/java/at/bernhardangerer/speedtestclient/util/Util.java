@@ -1,6 +1,5 @@
 package at.bernhardangerer.speedtestclient.util;
 
-import at.bernhardangerer.speedtestclient.exception.UnsupportedUnitException;
 import at.bernhardangerer.speedtestclient.type.DistanceUnit;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -20,8 +19,7 @@ public final class Util {
 
     @SuppressWarnings("checkstyle:MagicNumber")
     public static double calculateDistance(final double lat1, final double lon1, final double lat2, final double lon2,
-                                           final DistanceUnit distanceUnit)
-            throws UnsupportedUnitException {
+                                           final DistanceUnit distanceUnit) {
         if (distanceUnit != null) {
             if (lat1 == lat2 && lon1 == lon2) {
                 return 0d;

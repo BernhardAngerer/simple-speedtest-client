@@ -68,7 +68,7 @@ class HttpTransferTest {
         final TransferTestResult result = HttpPostClient.partialPostUploadData(url, 0, payload);
 
         assertArrayEquals(expected, received.get());
-        assertEquals((long) expected.length, result.getBytes());
+        assertEquals(expected.length, result.getBytes());
     }
 
     @Test
@@ -117,7 +117,7 @@ class HttpTransferTest {
 
         final TransferTestResult result = HttpGetClient.download(url, Deadline.after(Duration.ofSeconds(1)));
 
-        assertEquals((long) BODY.length, result.getBytes());
+        assertEquals(BODY.length, result.getBytes());
     }
 
     @Test

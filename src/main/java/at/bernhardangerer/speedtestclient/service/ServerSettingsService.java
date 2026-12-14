@@ -3,7 +3,6 @@ package at.bernhardangerer.speedtestclient.service;
 import at.bernhardangerer.speedtestclient.exception.MissingResultException;
 import at.bernhardangerer.speedtestclient.exception.ParsingException;
 import at.bernhardangerer.speedtestclient.exception.ServerRequestException;
-import at.bernhardangerer.speedtestclient.exception.UnsupportedUnitException;
 import at.bernhardangerer.speedtestclient.model.Server;
 import at.bernhardangerer.speedtestclient.model.ServerCandidate;
 import at.bernhardangerer.speedtestclient.model.ServerSetting;
@@ -119,12 +118,8 @@ public final class ServerSettingsService {
         final List<ServerCandidate> candidates = new ArrayList<>();
         for (Server server : serverList) {
             if (server != null && server.getLat() != null && server.getLon() != null && isNewServer(server, ids)) {
-                try {
-                    final double distance = Util.calculateDistance(lat, lon, server.getLat(), server.getLon(), distanceUnit);
-                    candidates.add(new ServerCandidate(server, distance));
-                } catch (UnsupportedUnitException e) {
-                    throw new IllegalArgumentException(e);
-                }
+                final double distance = Util.calculateDistance(lat, lon, server.getLat(), server.getLon(), distanceUnit);
+                candidates.add(new ServerCandidate(server, distance));
             }
         }
         if (candidates.isEmpty()) {
