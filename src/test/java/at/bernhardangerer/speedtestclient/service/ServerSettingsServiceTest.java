@@ -2,18 +2,26 @@ package at.bernhardangerer.speedtestclient.service;
 
 import at.bernhardangerer.speedtestclient.exception.MissingResultException;
 import at.bernhardangerer.speedtestclient.exception.ParsingException;
+import at.bernhardangerer.speedtestclient.exception.ServerRequestException;
 import at.bernhardangerer.speedtestclient.model.Server;
+import at.bernhardangerer.speedtestclient.model.ServerCandidate;
 import at.bernhardangerer.speedtestclient.type.DistanceUnit;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mockStatic;
 
 public final class ServerSettingsServiceTest {
+    private static final String STATIC_FEED = "https://www.speedtest.net/speedtest-servers-static.php?threads=4";
+    private static final String DYNAMIC_FEED = "https://www.speedtest.net/speedtest-servers.php?threads=4";
 
     @Test
     @SuppressWarnings("checkstyle:VariableDeclarationUsageDistance")
@@ -103,6 +111,65 @@ public final class ServerSettingsServiceTest {
     @Test
     public void requestServerListInvalidParameter() {
         assertThrows(IllegalArgumentException.class, () -> ServerSettingsService.requestServerList(0));
+    }
+
+    @Test
+    void discoveryFetchesOnlyHttpsFeedsInOrderAndKeepsTheFirstEntryForEachId() throws MissingResultException {
+        final List<String> requests = new ArrayList<>();
+        try (var http = mockStatic(HttpGetClient.class)) {
+            http.when(() -> HttpGetClient.get(anyString())).thenAnswer(call -> {
+                final String url = call.getArgument(0);
+                requests.add(url);
+                return switch (url) {
+                    case STATIC_FEED -> directoryXml("<server id='1' sponsor='first'/><server id='1' sponsor='duplicate'/>");
+                    case DYNAMIC_FEED -> directoryXml("<server id='1' sponsor='later'/><server id='2' sponsor='second'/>");
+                    default -> throw new AssertionError("Unexpected directory URL " + url);
+                };
+            });
+
+            final List<Server> servers = ServerSettingsService.requestServerList(4);
+
+            assertEquals(List.of(STATIC_FEED, DYNAMIC_FEED), requests);
+            assertEquals(List.of(1, 2), servers.stream().map(Server::getId).toList());
+            assertEquals("first", servers.get(0).getSponsor());
+        }
+    }
+
+    @Test
+    void discoveryUsesTheOtherFeedWhenTheFirstFails() throws MissingResultException {
+        try (var http = mockStatic(HttpGetClient.class)) {
+            http.when(() -> HttpGetClient.get(STATIC_FEED)).thenThrow(new ServerRequestException("Unavailable"));
+            http.when(() -> HttpGetClient.get(DYNAMIC_FEED)).thenReturn(directoryXml("<server id='2'/>"));
+
+            assertEquals(List.of(2), ServerSettingsService.requestServerList(4).stream().map(Server::getId).toList());
+        }
+    }
+
+    @Test
+    void closestCandidatesDeduplicateIdsBeforeLimitingAndPreserveDistanceTies() throws MissingResultException {
+        final Server first = candidateServer(1, 10.1);
+        final Server duplicate = candidateServer(1, 10.0);
+        final Server tied = candidateServer(2, 10.1);
+        final Server farther = candidateServer(3, 10.2);
+        final List<Server> servers = List.of(first, duplicate, tied, farther);
+
+        final List<ServerCandidate> candidates =
+                ServerSettingsService.findClosestCandidates(10.0, 20.0, 2, DistanceUnit.KILOMETER, servers);
+
+        assertEquals(List.of(first, tied), candidates.stream().map(ServerCandidate::server).toList());
+        assertEquals(candidates.get(0).distance(), candidates.get(1).distance());
+    }
+
+    private static byte[] directoryXml(final String entries) {
+        return ("<settings><servers>" + entries + "</servers></settings>").getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static Server candidateServer(final int id, final double lat) {
+        final Server server = new Server();
+        server.setId(id);
+        server.setLat(lat);
+        server.setLon(20.0);
+        return server;
     }
 
 }

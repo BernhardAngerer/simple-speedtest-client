@@ -17,7 +17,7 @@ public final class HttpGetClientIT {
     @Test
     public void partialGetDownloadData() throws ServerRequestException {
         final TransferTestResult result =
-                HttpGetClient.partialGetDownloadData("http://sp1.telekom.sk:8080/speedtest/upload.php/random350x350.jpg", 0);
+                HttpGetClient.partialGetDownloadData("http://sp1.telekom.sk:8080/speedtest/random350x350.jpg", 0);
         Assertions.assertNotNull(result);
         Assertions.assertTrue(result.getBytes() > 0);
         Assertions.assertTrue(result.getDurationInMs() > 0);

@@ -4,6 +4,7 @@ import at.bernhardangerer.speedtestclient.exception.SpeedtestException;
 import at.bernhardangerer.speedtestclient.model.ConfigSetting;
 import at.bernhardangerer.speedtestclient.model.LatencyTestResult;
 import at.bernhardangerer.speedtestclient.model.Server;
+import at.bernhardangerer.speedtestclient.model.ServerCandidate;
 import at.bernhardangerer.speedtestclient.model.SpeedtestResult;
 import at.bernhardangerer.speedtestclient.model.TransferTestResult;
 import at.bernhardangerer.speedtestclient.service.ConfigSettingsService;
@@ -65,7 +66,7 @@ public final class SpeedtestController {
                 } else {
                     serverList = List.of(dedicatedServer);
                 }
-                final Map<Double, Server> closestServers = ServerSettingsService.findClosestServers(configSetting.getClient().getLat(),
+                final List<ServerCandidate> closestServers = ServerSettingsService.findClosestCandidates(configSetting.getClient().getLat(),
                         configSetting.getClient().getLon(),
                         Integer.parseInt(Objects.requireNonNull(Util.getConfigProperty("ClosestServers.maxNumber"))),
                         distanceUnit, serverList);
@@ -73,7 +74,7 @@ public final class SpeedtestController {
                 if (consoleOutput && dedicatedServer == null) {
                     System.out.println("Selecting best server based on ping...");
                 }
-                final Map.Entry<Server, LatencyTestResult> fastestServer = LatencyService.getFastestServer(closestServers);
+                final Map.Entry<Server, LatencyTestResult> fastestServer = LatencyService.getFastestCandidate(closestServers);
                 if (consoleOutput) {
                     System.out.printf("Hosted by %s (%s, %s) [%,.2f %s]: %,.2f ms\n",
                             fastestServer.getKey().getSponsor(), fastestServer.getKey().getCity(),

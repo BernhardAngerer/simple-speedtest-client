@@ -5,6 +5,7 @@ import at.bernhardangerer.speedtestclient.model.DownloadSetting;
 import at.bernhardangerer.speedtestclient.model.TransferTestResult;
 import at.bernhardangerer.speedtestclient.util.Callback;
 
+import java.net.URI;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,10 +31,12 @@ public final class DownloadService extends AbstractTransferService {
 
     static List<String> generateUrls(final String serverUrl, final int threadsPerUrl) {
         if (serverUrl != null && threadsPerUrl > 0) {
+            final URI directory = ServerProbeUrl.directory(serverUrl);
             final List<String> urls = new ArrayList<>();
             for (int size : SIZES) {
+                final String probeUrl = directory.resolve("random" + size + "x" + size + ".jpg").toString();
                 for (int iter = 0; iter < threadsPerUrl; iter++) {
-                    urls.add(String.format("%s/random%sx%s.jpg", serverUrl, size, size));
+                    urls.add(probeUrl);
                 }
             }
             return urls;

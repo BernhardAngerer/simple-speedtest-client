@@ -6,6 +6,7 @@ import at.bernhardangerer.speedtestclient.model.DownloadSetting;
 import at.bernhardangerer.speedtestclient.model.Server;
 import at.bernhardangerer.speedtestclient.model.TransferTestResult;
 import at.bernhardangerer.speedtestclient.model.UploadSetting;
+import at.bernhardangerer.speedtestclient.type.DistanceUnit;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
@@ -17,7 +18,7 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.Map;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -34,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @Timeout(5)
 class HttpTransferTest {
     private static final byte[] BODY = "local response".getBytes(StandardCharsets.UTF_8);
+    private static final byte[] LATENCY_BODY = "test=test\n".getBytes(StandardCharsets.UTF_8);
     private final CountDownLatch release = new CountDownLatch(1);
     private HttpServer server;
     private String url;
@@ -157,20 +159,38 @@ class HttpTransferTest {
     @Test
     void latencySelectionSkipsServersWithHttpErrors() throws MissingResultException {
         server.createContext("/unavailable/latency.txt", exchange -> respond(exchange, 503));
-        server.createContext("/available/latency.txt", exchange -> {
-            final byte[] response = "test=test\n".getBytes(StandardCharsets.UTF_8);
-            try (exchange) {
-                exchange.sendResponseHeaders(200, response.length);
-                exchange.getResponseBody().write(response);
-            }
-        });
+        server.createContext("/available/latency.txt", exchange -> respondWithLatency(exchange, 0));
         final Server unavailable = new Server();
-        unavailable.setUrl(url + "/unavailable");
+        unavailable.setId(1);
+        unavailable.setUrl(url + "/unavailable/upload.php");
+        unavailable.setLat(10.0);
+        unavailable.setLon(20.0);
         final Server available = new Server();
-        available.setUrl(url + "/available");
+        available.setId(2);
+        available.setUrl(url + "/available/upload.php?uploadOnly=1");
+        available.setLat(10.0);
+        available.setLon(20.0);
+        final var candidates =
+                ServerSettingsService.findClosestCandidates(10.0, 20.0, 2, DistanceUnit.KILOMETER, List.of(unavailable, available));
 
-        assertEquals(available, LatencyService.getFastestServer(Map.of(1.0, unavailable, 2.0, available)).getKey());
-        assertThrows(MissingResultException.class, () -> LatencyService.getFastestServer(Map.of(1.0, unavailable)));
+        assertEquals(available, LatencyService.getFastestCandidate(candidates).getKey());
+        assertThrows(MissingResultException.class, () -> LatencyService.getFastestCandidate(candidates.subList(0, 1)));
+    }
+
+    @Test
+    void latencyMeasuresTheFullResponseFromTheUploadDirectory() throws ServerRequestException {
+        final long responseDelayMillis = 150;
+        final AtomicReference<String> query = new AtomicReference<>();
+        server.createContext("/speedtest/latency.txt", exchange -> {
+            query.set(exchange.getRequestURI().getRawQuery());
+            respondWithLatency(exchange, responseDelayMillis);
+        });
+
+        final List<Long> latencies = LatencyService.testLatency(url + "/speedtest/upload.php?uploadOnly=1#fragment", 1);
+
+        assertEquals(1, latencies.size());
+        assertTrue(query.get().matches("x=-?\\d+"));
+        assertTrue(latencies.get(0) >= responseDelayMillis);
     }
 
     @Test
@@ -216,13 +236,16 @@ class HttpTransferTest {
     @Test
     void downloadPhaseAggregatesSuccessfulResponses() throws InterruptedException, MissingResultException {
         final AtomicInteger requests = new AtomicInteger();
-        server.createContext("/", exchange -> {
+        server.createContext("/speedtest/", exchange -> {
             requests.incrementAndGet();
-            respond(exchange, 200);
+            final boolean isProbe = exchange.getRequestURI().getPath().matches("/speedtest/random\\d+x\\d+\\.jpg")
+                    && exchange.getRequestURI().getQuery() == null;
+            respond(exchange, isProbe ? 200 : 404);
         });
 
-        final TransferTestResult result = DownloadService.testDownload(url, new DownloadSetting(3, 1), () -> {
-        });
+        final TransferTestResult result = DownloadService.testDownload(url + "/speedtest/upload.php?uploadOnly=1",
+                new DownloadSetting(3, 1), () -> {
+                });
 
         assertEquals(10, requests.get());
         assertEquals(10L * BODY.length, result.getBytes());
@@ -235,6 +258,16 @@ class HttpTransferTest {
             exchange.getRequestBody().readAllBytes();
             exchange.sendResponseHeaders(status, BODY.length);
             exchange.getResponseBody().write(BODY);
+        }
+    }
+
+    private static void respondWithLatency(final HttpExchange exchange, final long delayMillis) throws IOException {
+        try (exchange) {
+            exchange.sendResponseHeaders(200, LATENCY_BODY.length);
+            Thread.sleep(delayMillis);
+            exchange.getResponseBody().write(LATENCY_BODY);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 

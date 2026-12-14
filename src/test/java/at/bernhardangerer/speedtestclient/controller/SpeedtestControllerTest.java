@@ -6,6 +6,7 @@ import at.bernhardangerer.speedtestclient.model.ConfigSetting;
 import at.bernhardangerer.speedtestclient.model.DownloadSetting;
 import at.bernhardangerer.speedtestclient.model.LatencyTestResult;
 import at.bernhardangerer.speedtestclient.model.Server;
+import at.bernhardangerer.speedtestclient.model.ServerCandidate;
 import at.bernhardangerer.speedtestclient.model.SpeedtestResult;
 import at.bernhardangerer.speedtestclient.model.TransferTestResult;
 import at.bernhardangerer.speedtestclient.model.UploadSetting;
@@ -37,7 +38,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -115,9 +115,10 @@ public final class SpeedtestControllerTest {
             configSettingsMock.when(ConfigSettingsService::requestSetting).thenReturn(configSetting);
             serverSettingsMock.when(() -> ServerSettingsService.requestServerList(4)).thenReturn(List.of(server));
             serverSettingsMock.when(() ->
-                            ServerSettingsService.findClosestServers(eq(40.0), eq(-74.0), anyInt(), eq(DistanceUnit.KILOMETER), anyList()))
-                    .thenReturn(Map.of(12.3, server));
-            latencyMock.when(() -> LatencyService.getFastestServer(anyMap()))
+                            ServerSettingsService.findClosestCandidates(eq(40.0), eq(-74.0), anyInt(),
+                                    eq(DistanceUnit.KILOMETER), anyList()))
+                    .thenReturn(List.of(new ServerCandidate(server, 12.3)));
+            latencyMock.when(() -> LatencyService.getFastestCandidate(anyList()))
                     .thenReturn(Map.entry(server, latencyResult));
             downloadMock.when(() -> DownloadService.testDownload(any(), eq(downloadSetting), any()))
                     .thenReturn(downloadResult);

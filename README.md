@@ -95,6 +95,8 @@ try {
 
 Config, server list, latency, and share requests have a 10-second limit per request, including the response body. Download and upload
 requests share their phase's time budget. Transfer byte totals are exposed as `Long` via `TransferTestResult.getBytes()`.
+Reported latency is the average HTTP round-trip time in milliseconds. Server directory requests use HTTPS, and distinct servers at
+the same distance remain eligible for latency probes.
 
 #### 📈 Example Output
 ```bash
