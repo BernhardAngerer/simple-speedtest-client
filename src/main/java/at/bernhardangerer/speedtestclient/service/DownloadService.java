@@ -5,6 +5,7 @@ import at.bernhardangerer.speedtestclient.model.DownloadSetting;
 import at.bernhardangerer.speedtestclient.model.TransferTestResult;
 import at.bernhardangerer.speedtestclient.util.Callback;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -14,14 +15,14 @@ public final class DownloadService extends AbstractTransferService {
 
     public static TransferTestResult testDownload(final String serverUrl, final DownloadSetting settings, final Callback callback)
             throws InterruptedException, MissingResultException {
-        if (serverUrl != null && settings != null && callback != null) {
+        if (serverUrl != null && settings != null && callback != null && settings.getTestLength() > 0) {
             final List<String> urls = generateUrls(serverUrl, settings.getThreadsPerUrl());
-            final long timeoutTime = System.currentTimeMillis() + settings.getTestLength() * 1000L;
+            final Deadline deadline = Deadline.after(Duration.ofSeconds(settings.getTestLength()));
             final List<Callable<TransferTestResult>> callables = new ArrayList<>();
             for (String url : urls) {
-                callables.add(new DownloadTask(url, timeoutTime, callback));
+                callables.add(new DownloadTask(url, deadline, callback));
             }
-            return testTransfer(callables, settings.getThreadsPerUrl() * 2);
+            return testTransfer(callables, settings.getThreadsPerUrl() * 2, deadline);
         } else {
             throw new IllegalArgumentException();
         }

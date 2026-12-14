@@ -121,6 +121,9 @@ public final class SpeedtestController {
                 return new SpeedtestResult(startTime, LocalDateTime.now(), configSetting.getClient(), fastestServer.getKey(),
                         fastestServer.getValue(), downloadResult, uploadResult, shareUrl);
             } catch (Exception e) {
+                if (e instanceof InterruptedException) {
+                    Thread.currentThread().interrupt();
+                }
                 if (consoleOutput) {
                     System.err.println("Something went wrong");
                 }

@@ -76,8 +76,8 @@ Upload: 19,19 Mbits/s
 Use the library directly in Java:
 ```java
 try {
-    // ⚠️ Note: This is a blocking call and may take up to 25 seconds 
-    // depending on network latency, server selection, and transfer speed.
+    // This is a blocking call. Server discovery and latency probes run before
+    // the download and upload phases, which each have a server-configured time budget.
     // Consider running it in a background thread if used in a GUI or server application.
     SpeedtestResult result = SpeedtestController.runSpeedTest();
 
@@ -92,6 +92,9 @@ try {
     e.printStackTrace();
 }
 ```
+
+Config, server list, latency, and share requests have a 10-second limit per request, including the response body. Download and upload
+requests share their phase's time budget. Transfer byte totals are exposed as `Long` via `TransferTestResult.getBytes()`.
 
 #### 📈 Example Output
 ```bash

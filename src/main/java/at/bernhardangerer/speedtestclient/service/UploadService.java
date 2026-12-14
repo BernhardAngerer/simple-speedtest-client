@@ -5,6 +5,7 @@ import at.bernhardangerer.speedtestclient.model.TransferTestResult;
 import at.bernhardangerer.speedtestclient.model.UploadSetting;
 import at.bernhardangerer.speedtestclient.util.Callback;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -18,21 +19,21 @@ public final class UploadService extends AbstractTransferService {
     public static TransferTestResult testUpload(final String serverUrl, final UploadSetting settings, final int threads,
                                                 final Callback callback)
             throws InterruptedException, MissingResultException {
-        if (serverUrl != null && settings != null && callback != null) {
+        if (serverUrl != null && settings != null && callback != null && settings.getTestLength() > 0) {
             final int[] uploadSizes = Arrays.copyOfRange(SIZES, settings.getRatio() - 1, SIZES.length);
             final int uploadCount = (int) Math.ceil((double) settings.getMaxChunkCount() / (double) uploadSizes.length);
-            final List<Integer> sizeList = new ArrayList<>();
+            final List<String> payloads = new ArrayList<>();
             for (int size : uploadSizes) {
+                payloads.add(generateDataString(size));
+            }
+            final Deadline deadline = Deadline.after(Duration.ofSeconds(settings.getTestLength()));
+            final List<Callable<TransferTestResult>> callables = new ArrayList<>();
+            for (String payload : payloads) {
                 for (int iter = 0; iter < uploadCount; iter++) {
-                    sizeList.add(size);
+                    callables.add(new UploadTask(serverUrl, deadline, payload, callback));
                 }
             }
-            final long timeoutTime = System.currentTimeMillis() + settings.getTestLength() * 1000L;
-            final List<Callable<TransferTestResult>> callables = new ArrayList<>();
-            for (int size : sizeList) {
-                callables.add(new UploadTask(serverUrl, timeoutTime, generateDataString(size), callback));
-            }
-            return testTransfer(callables, threads);
+            return testTransfer(callables, threads, deadline);
         } else {
             throw new IllegalArgumentException();
         }

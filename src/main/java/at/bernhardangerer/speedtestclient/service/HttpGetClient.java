@@ -2,14 +2,15 @@ package at.bernhardangerer.speedtestclient.service;
 
 import at.bernhardangerer.speedtestclient.exception.ServerRequestException;
 import at.bernhardangerer.speedtestclient.model.TransferTestResult;
-import at.bernhardangerer.speedtestclient.util.Util;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.Objects;
+import java.nio.ByteBuffer;
+import java.util.List;
+import java.util.concurrent.Flow;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicLong;
 
 public final class HttpGetClient extends AbstractHttpClient {
     private static final String INVALID_URL_STRING = "Invalid URL String";
@@ -18,53 +19,70 @@ public final class HttpGetClient extends AbstractHttpClient {
     }
 
     public static TransferTestResult partialGetDownloadData(final String urlString, final long timeoutTime) throws ServerRequestException {
-        if (urlString != null) {
-            int bytesReceived = 0;
-            try {
-                final HttpRequest request = createRequestBuilder(URI.create(urlString)).GET().build();
-                final long startTime = System.currentTimeMillis();
-                final HttpResponse<InputStream> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofInputStream());
-                try (InputStream is = response.body()) {
-                    final byte[] buffer =
-                            new byte[Integer.parseInt(Objects.requireNonNull(Util.getConfigProperty("Download.maxBufferSize")))];
-                    int bytesRead = 1;
-                    while (bytesRead > 0) {
-                        if (timeoutTime > 0 && System.currentTimeMillis() > timeoutTime) {
-                            break;
-                        }
-                        bytesRead = is.read(buffer);
-                        if (bytesRead > 0) {
-                            bytesReceived = bytesReceived + bytesRead;
-                        }
-                    }
-                    return new TransferTestResult(bytesReceived, System.currentTimeMillis() - startTime);
-                }
-            } catch (IOException | InterruptedException | IllegalArgumentException e) {
-                if (e instanceof InterruptedException) {
-                    Thread.currentThread().interrupt();
-                }
-                throw new ServerRequestException(e);
-            }
-        } else {
+        return download(urlString, Deadline.fromEpochMillis(timeoutTime));
+    }
+
+    static TransferTestResult download(final String urlString, final Deadline deadline) throws ServerRequestException {
+        if (urlString == null) {
             throw new IllegalArgumentException(INVALID_URL_STRING);
         }
+        final long startNanos = System.nanoTime();
+        final DownloadSubscriber subscriber = new DownloadSubscriber(deadline);
+        try {
+            final HttpRequest request = createRequestBuilder(URI.create(urlString)).GET().build();
+            send(request, successfulResponse(request, HttpResponse.BodyHandlers.fromSubscriber(subscriber)), deadline);
+        } catch (TimeoutException e) {
+            // Keep bytes read from a successful response before the measurement window closed.
+        } catch (IllegalArgumentException e) {
+            throw new ServerRequestException(e);
+        }
+        return TransferTestResult.fromTransfer(null, subscriber.bytes.get(), System.nanoTime() - startNanos);
     }
 
     public static byte[] get(final String urlString) throws ServerRequestException {
-        if (urlString != null) {
-            try {
-                final HttpRequest request = createRequestBuilder(URI.create(urlString)).GET().build();
-                final HttpResponse<byte[]> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofByteArray());
-                return response.body();
-            } catch (IOException | InterruptedException | IllegalArgumentException e) {
-                if (e instanceof InterruptedException) {
-                    Thread.currentThread().interrupt();
-                }
-                throw new ServerRequestException(e);
-            }
-        } else {
+        return get(urlString, Deadline.after(REQUEST_TIMEOUT));
+    }
+
+    static byte[] get(final String urlString, final Deadline deadline) throws ServerRequestException {
+        if (urlString == null) {
             throw new IllegalArgumentException(INVALID_URL_STRING);
+        }
+        try {
+            final HttpRequest request = createRequestBuilder(URI.create(urlString)).GET().build();
+            return send(request, successfulResponse(request, HttpResponse.BodyHandlers.ofByteArray()), deadline).body();
+        } catch (TimeoutException | IllegalArgumentException e) {
+            throw new ServerRequestException(e);
         }
     }
 
+    private static final class DownloadSubscriber implements Flow.Subscriber<List<ByteBuffer>> {
+        private final Deadline deadline;
+        private final AtomicLong bytes = new AtomicLong();
+
+        private DownloadSubscriber(final Deadline deadline) {
+            this.deadline = deadline;
+        }
+
+        @Override
+        public void onSubscribe(final Flow.Subscription subscription) {
+            subscription.request(Long.MAX_VALUE);
+        }
+
+        @Override
+        public void onNext(final List<ByteBuffer> buffers) {
+            if (deadline.remainingNanos() > 0) {
+                bytes.addAndGet(buffers.stream().mapToLong(ByteBuffer::remaining).sum());
+            }
+        }
+
+        @Override
+        public void onError(final Throwable error) {
+            // The body handler propagates the error to the request.
+        }
+
+        @Override
+        public void onComplete() {
+            // The request only needs the accumulated byte count.
+        }
+    }
 }
