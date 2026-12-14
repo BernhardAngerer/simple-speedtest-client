@@ -5,8 +5,10 @@ import at.bernhardangerer.speedtestclient.exception.ParsingException;
 import at.bernhardangerer.speedtestclient.exception.ServerRequestException;
 import at.bernhardangerer.speedtestclient.model.ConfigSetting;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("live")
 public final class ConfigSettingsServiceIT {
 
     @Test

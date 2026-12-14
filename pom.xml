@@ -12,6 +12,7 @@
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <integration.test.groups>!live</integration.test.groups>
     </properties>
     <dependencies>
         <dependency>
@@ -113,6 +114,10 @@
                 <version>3.6.1</version>
                 <configuration>
                     <useModulePath>false</useModulePath>
+                    <groups>${integration.test.groups}</groups>
+                    <systemPropertyVariables>
+                        <speedtest.cli.jar>${project.build.directory}/${project.build.finalName}.jar</speedtest.cli.jar>
+                    </systemPropertyVariables>
                 </configuration>
                 <executions>
                     <execution>
@@ -194,6 +199,14 @@
             </plugin>
         </plugins>
     </build>
+    <profiles>
+        <profile>
+            <id>live-smoke</id>
+            <properties>
+                <integration.test.groups>live</integration.test.groups>
+            </properties>
+        </profile>
+    </profiles>
     <scm>
         <connection>scm:git:git@github.com:BernhardAngerer/simple-speedtest-client.git</connection>
         <developerConnection>scm:git:git@github.com:BernhardAngerer/simple-speedtest-client.git</developerConnection>

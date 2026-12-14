@@ -7,8 +7,10 @@ import org.apache.commons.cli.Option;
 import org.apache.commons.cli.Options;
 import org.apache.commons.cli.ParseException;
 import org.apache.commons.cli.help.HelpFormatter;
+import org.apache.commons.cli.help.TextHelpAppendable;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 public final class CommandLineUtil {
     public static final String NO_DOWNLOAD = "noDownload";
@@ -17,6 +19,7 @@ public final class CommandLineUtil {
     public static final String DEDICATED_SERVER_HOST = "dedicatedServerHost";
     public static final String LIST_SERVER_HOSTS = "listServerHosts";
     public static final String OUTPUT_FORMAT = "outputFormat";
+    public static final String HELP = "help";
     public static final String HOST = "HOST";
     public static final String FORMAT = "FORMAT";
 
@@ -29,7 +32,15 @@ public final class CommandLineUtil {
         try {
             line = parser.parse(options, args);
         } catch (ParseException e) {
-            help(options);
+            printHelp(options);
+        }
+        return line;
+    }
+
+    public static CommandLine parseCommandLine(final Options options, final String[] args) throws ParseException {
+        final CommandLine line = DefaultParser.builder().setAllowPartialMatching(false).get().parse(options, args);
+        if (!line.getArgList().isEmpty()) {
+            throw new ParseException("Unexpected arguments: " + String.join(" ", line.getArgList()));
         }
         return line;
     }
@@ -41,6 +52,7 @@ public final class CommandLineUtil {
         options.addOption(createOption("s", SHARE, null, "Generate and provide an URL to the speedtest.net share results image"));
         options.addOption(createOption("h", DEDICATED_SERVER_HOST, HOST, "Dedicated server host to run the tests against"));
         options.addOption(createOption("l", LIST_SERVER_HOSTS, null, "Provide a list of server hosts to run the tests against"));
+        options.addOption(Option.builder().longOpt(HELP).desc("Show this help").get());
         options.addOption(createOption("of", OUTPUT_FORMAT, FORMAT, """
                 Output format of results (default: console)
                 Available formats:
@@ -60,11 +72,14 @@ public final class CommandLineUtil {
                 .get();
     }
 
-    private static void help(final Options options) throws IOException {
+    public static void printHelp(final Options options) throws IOException {
+        final StringBuilder help = new StringBuilder();
         final HelpFormatter formatter = HelpFormatter.builder()
                 .setShowSince(false)
+                .setHelpAppendable(new TextHelpAppendable(help))
                 .get();
         formatter.printHelp("Optional parameters:", null, options, null, false);
+        System.out.writeBytes(help.toString().getBytes(StandardCharsets.UTF_8));
     }
 
 }

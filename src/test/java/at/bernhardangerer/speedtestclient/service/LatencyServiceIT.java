@@ -5,12 +5,14 @@ import at.bernhardangerer.speedtestclient.exception.ServerRequestException;
 import at.bernhardangerer.speedtestclient.model.LatencyTestResult;
 import at.bernhardangerer.speedtestclient.model.Server;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+@Tag("live")
 public final class LatencyServiceIT {
 
     @Test

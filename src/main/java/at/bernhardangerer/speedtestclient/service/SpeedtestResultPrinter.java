@@ -7,13 +7,9 @@ import at.bernhardangerer.speedtestclient.model.SpeedtestResult;
 import at.bernhardangerer.speedtestclient.model.TransferTestResult;
 import at.bernhardangerer.speedtestclient.util.Constant;
 import at.bernhardangerer.speedtestclient.util.CsvUtil;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import jakarta.xml.bind.JAXBContext;
-import jakarta.xml.bind.JAXBException;
-import jakarta.xml.bind.Marshaller;
 
 import java.util.Arrays;
 import java.util.List;
@@ -27,28 +23,17 @@ public final class SpeedtestResultPrinter {
         if (speedtestResult == null) {
             return;
         }
-        try {
-            final ObjectMapper objectMapper = new ObjectMapper();
-            objectMapper.registerModule(new JavaTimeModule());
-            objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-            System.out.println(objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(speedtestResult));
-        } catch (JsonProcessingException e) {
-            System.err.println("Failed to serialize speedtestResult to JSON: " + e.getMessage());
-        }
+        final ObjectMapper objectMapper = new ObjectMapper();
+        objectMapper.registerModule(new JavaTimeModule());
+        objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        ResultOutput.printJson(speedtestResult, objectMapper);
     }
 
     public static void printXml(final SpeedtestResult speedtestResult) {
         if (speedtestResult == null) {
             return;
         }
-        try {
-            final JAXBContext context = JAXBContext.newInstance(SpeedtestResult.class);
-            final Marshaller marshaller = context.createMarshaller();
-            marshaller.setProperty(Marshaller.JAXB_FORMATTED_OUTPUT, true);
-            marshaller.marshal(speedtestResult, System.out);
-        } catch (JAXBException e) {
-            System.err.println("Failed to serialize speedtestResult to XML: " + e.getMessage());
-        }
+        ResultOutput.printXml(speedtestResult);
     }
 
     public static void printCsv(final SpeedtestResult speedtestResult, final String delimiter) {
@@ -61,11 +46,10 @@ public final class SpeedtestResultPrinter {
                 "clientIsp", "clientIspRating", "clientCountry", "serverId", "serverCity", "serverHost", "serverCountry",
                 "serverLat", "serverLon", "serverSponsor", "serverUrl", "latencyMs", "distanceKm", "downloadMbps",
                 "downloadBytes", "downloadDurationMs", "uploadMbps", "uploadBytes", "uploadDurationMs", "shareUrl");
-        System.out.println(CsvUtil.joinStrings(keys, finalDelimiter));
-
         final List<Object> unformattedValues = createCsvValueList(speedtestResult);
         final List<String> formattedValues = CsvUtil.formatCsvValues(unformattedValues, finalDelimiter);
-        System.out.println(CsvUtil.joinStrings(formattedValues, finalDelimiter));
+        ResultOutput.write(CsvUtil.joinStrings(keys, finalDelimiter) + System.lineSeparator()
+                + CsvUtil.joinStrings(formattedValues, finalDelimiter) + System.lineSeparator());
     }
 
     private static List<Object> createCsvValueList(final SpeedtestResult speedtestResult) {

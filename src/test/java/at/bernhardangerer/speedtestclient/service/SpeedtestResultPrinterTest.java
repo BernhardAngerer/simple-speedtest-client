@@ -134,7 +134,7 @@ class SpeedtestResultPrinterTest {
                         <durationInMs>15000</durationInMs>
                         <rateInMbps>94.25</rateInMbps>
                     </download>
-                    <endTime/>
+                    <endTime>2025-07-28T18:40:50</endTime>
                     <latency>
                         <distance>34.7</distance>
                         <latency>12.3</latency>
@@ -143,7 +143,7 @@ class SpeedtestResultPrinterTest {
                 lat="48.2082" lon="16.3738" name="Vienna" \
                 country="Austria" cc="AT" sponsor="ExampleNet, GmbH" id="101" host="server1.example.com"/>
                     <shareUrl>http://share.url</shareUrl>
-                    <startTime/>
+                    <startTime>2025-07-28T18:40:20</startTime>
                     <upload>
                         <bytes>3300000</bytes>
                         <durationInMs>10000</durationInMs>

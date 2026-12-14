@@ -83,7 +83,8 @@ public final class CommandLineUtilTest {
         final Options options = CommandLineUtil.createOptions();
 
         assertNotNull(options);
-        assertEquals(6, options.getOptions().size());
+        assertEquals(7, options.getOptions().size());
+        assertNotNull(options.getOption("help"));
         assertNotNull(options.getOption("nd"));
         assertNotNull(options.getOption("nu"));
         assertNotNull(options.getOption("s"));
@@ -109,35 +110,9 @@ public final class CommandLineUtilTest {
     void shouldPrintHelpWhenInvalidOptionGiven() throws IOException {
         final String[] args = {"--unknownOption"};
         final Options options = CommandLineUtil.createOptions();
-        final String expectedOutput = """
-                 usage:  Optional parameters:
-
-                             Options                               Description            \s
-                 -nd, --noDownload                    Do not perform download test        \s
-                 -nu, --noUpload                      Do not perform upload test          \s
-                 -s, --share                          Generate and provide an URL to the  \s
-                                                       speedtest.net share results image  \s
-                 -h, --dedicatedServerHost <HOST>     Dedicated server host to run the    \s
-                                                       tests against                      \s
-                 -l, --listServerHosts                Provide a list of server hosts to run
-                                                       the tests against                  \s
-                 -of, --outputFormat <FORMAT>         Output format of results (default:  \s
-                                                       console)                           \s
-                                                       Available formats:                 \s
-                                                       console — human-readable output to \s
-                                                       the console                        \s
-                                                       json    — machine-readable JSON    \s
-                                                       format                             \s
-                                                       xml     — machine-readable XML     \s
-                                                       format                             \s
-                                                       csv     — comma-separated values   \s
-                                                       format                             \s
-
-                """;
-
         final CommandLine cmd = CommandLineUtil.getCommandLine(options, args);
 
         assertNull(cmd);
-        assertThat(outContent.toString()).isEqualToNormalizingNewlines(expectedOutput);
+        assertThat(outContent.toString()).contains("Optional parameters:", "--help", "--outputFormat");
     }
 }

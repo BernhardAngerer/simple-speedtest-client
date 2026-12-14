@@ -2,6 +2,8 @@ package at.bernhardangerer.speedtestclient.type;
 
 import lombok.Getter;
 
+import java.util.Locale;
+
 @Getter
 public enum OutputFormat {
     JSON,
@@ -14,7 +16,7 @@ public enum OutputFormat {
             throw new IllegalArgumentException("Invalid output format");
         }
 
-        return switch (value.toLowerCase()) {
+        return switch (value.toLowerCase(Locale.ROOT)) {
             case "json" -> JSON;
             case "xml" -> XML;
             case "csv" -> CSV;

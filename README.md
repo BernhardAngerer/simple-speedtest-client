@@ -22,6 +22,8 @@ To build the project and create a JAR file:
 ```bash
 mvn clean install
 ```
+Maven runs local tests by default, including loopback HTTP transfers and packaged CLI checks.
+Run `mvn verify -Plive-smoke` to opt in to tests against public Speedtest servers, or run the **Live Speedtest smoke tests** workflow manually.
 The JAR will be located in target/, e.g.:
 ```bash
 target/simple-speedtest-client-3.0.1.jar
@@ -34,6 +36,10 @@ To run the CLI client:
 ```bash
 java -jar simple-speedtest-client-3.0.1.jar
 ```
+
+Use `--help` for CLI usage. Exit codes are `0` for success, `1` for runtime or output errors, and `2` for invalid arguments or an unknown host.
+JSON, XML, and CSV are written to stdout in UTF-8. Diagnostics go to stderr. XML timestamps use ISO 8601 local date-time values.
+If sharing fails, the CLI still prints the measurement and reports a warning on stderr.
 
 #### 🔧 CLI Options
 ```bash

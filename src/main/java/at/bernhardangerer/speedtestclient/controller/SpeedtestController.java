@@ -1,5 +1,7 @@
 package at.bernhardangerer.speedtestclient.controller;
 
+import at.bernhardangerer.speedtestclient.exception.MissingResultException;
+import at.bernhardangerer.speedtestclient.exception.ServerRequestException;
 import at.bernhardangerer.speedtestclient.exception.SpeedtestException;
 import at.bernhardangerer.speedtestclient.model.ConfigSetting;
 import at.bernhardangerer.speedtestclient.model.LatencyTestResult;
@@ -15,6 +17,8 @@ import at.bernhardangerer.speedtestclient.service.ShareUrlService;
 import at.bernhardangerer.speedtestclient.service.UploadService;
 import at.bernhardangerer.speedtestclient.type.DistanceUnit;
 import at.bernhardangerer.speedtestclient.util.Util;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,6 +26,7 @@ import java.util.Map;
 import java.util.Objects;
 
 public final class SpeedtestController {
+    private static final Logger logger = LogManager.getLogger(SpeedtestController.class);
 
     private SpeedtestController() {
     }
@@ -112,10 +117,18 @@ public final class SpeedtestController {
 
                 String shareUrl = null;
                 if (generateShareUrl && uploadResult != null && downloadResult != null) {
-                    shareUrl = ShareUrlService.createShareUrl(fastestServer.getKey().getId(), fastestServer.getValue().getLatency(),
-                            uploadResult.getRateInMbps(), downloadResult.getRateInMbps());
-                    if (consoleOutput) {
-                        System.out.println("Share results: " + shareUrl);
+                    try {
+                        final Integer serverId = fastestServer.getKey().getId();
+                        if (serverId == null) {
+                            throw new IllegalArgumentException("Server ID is missing");
+                        }
+                        shareUrl = ShareUrlService.createShareUrl(serverId, fastestServer.getValue().getLatency(),
+                                uploadResult.getRateInMbps(), downloadResult.getRateInMbps());
+                        if (consoleOutput) {
+                            System.out.println("Share results: " + shareUrl);
+                        }
+                    } catch (MissingResultException | ServerRequestException | IllegalArgumentException e) {
+                        logger.warn("Could not share speed test results: {}", e.getMessage());
                     }
                 }
 
@@ -124,9 +137,6 @@ public final class SpeedtestController {
             } catch (Exception e) {
                 if (e instanceof InterruptedException) {
                     Thread.currentThread().interrupt();
-                }
-                if (consoleOutput) {
-                    System.err.println("Something went wrong");
                 }
                 throw new SpeedtestException(e);
             }

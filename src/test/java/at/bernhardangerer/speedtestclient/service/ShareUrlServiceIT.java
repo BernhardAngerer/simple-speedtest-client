@@ -3,8 +3,10 @@ package at.bernhardangerer.speedtestclient.service;
 import at.bernhardangerer.speedtestclient.exception.MissingResultException;
 import at.bernhardangerer.speedtestclient.exception.ServerRequestException;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("live")
 public final class ShareUrlServiceIT {
 
     @Test

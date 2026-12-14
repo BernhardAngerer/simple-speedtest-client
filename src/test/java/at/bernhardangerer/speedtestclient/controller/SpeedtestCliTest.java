@@ -72,7 +72,7 @@ class SpeedtestCliTest {
                 """;
 
         withCommonStaticMocks(args, cmd, servers, () -> {
-            SpeedtestCli.main(args);
+            assertEquals(0, SpeedtestCli.run(args));
             assertThat(outContent.toString()).isEqualToNormalizingNewlines(expectedOutput);
             assertTrue(errContent.toString().isEmpty());
         });
@@ -92,7 +92,7 @@ class SpeedtestCliTest {
                 """;
 
         withCommonStaticMocks(args, cmd, servers, () -> {
-            SpeedtestCli.main(args);
+            assertEquals(0, SpeedtestCli.run(args));
             assertThat(outContent.toString()).isEqualToNormalizingNewlines(expectedOutput);
             assertTrue(errContent.toString().isEmpty());
         });
@@ -139,7 +139,7 @@ class SpeedtestCliTest {
                 """;
 
         withCommonStaticMocks(args, cmd, servers, () -> {
-            SpeedtestCli.main(args);
+            assertEquals(0, SpeedtestCli.run(args));
             assertThat(outContent.toString()).isEqualToNormalizingNewlines(expectedOutput);
             assertTrue(errContent.toString().isEmpty());
         });
@@ -167,7 +167,7 @@ class SpeedtestCliTest {
                 """;
 
         withCommonStaticMocks(args, cmd, servers, () -> {
-            SpeedtestCli.main(args);
+            assertEquals(0, SpeedtestCli.run(args));
             assertThat(outContent.toString()).isEqualToNormalizingNewlines(expectedOutput);
             assertTrue(errContent.toString().isEmpty());
         });
@@ -190,7 +190,7 @@ class SpeedtestCliTest {
                 """;
 
         withCommonStaticMocks(args, cmd, servers, () -> {
-            SpeedtestCli.main(args);
+            assertEquals(0, SpeedtestCli.run(args));
             assertThat(outContent.toString()).isEqualToNormalizingNewlines(expectedOutput);
             assertTrue(errContent.toString().isEmpty());
         });
@@ -219,7 +219,7 @@ class SpeedtestCliTest {
              MockedStatic<ServerSettingsService> serverMock = mockStatic(ServerSettingsService.class);
              MockedStatic<SpeedtestController> controllerMock = mockStatic(SpeedtestController.class)) {
 
-            mockedUtil.when(() -> CommandLineUtil.getCommandLine(any(), eq(args))).thenReturn(mockCmd);
+            mockedUtil.when(() -> CommandLineUtil.parseCommandLine(any(), eq(args))).thenReturn(mockCmd);
             mockedUtil.when(CommandLineUtil::createOptions).thenReturn(null);
 
             configMock.when(ConfigSettingsService::requestSetting).thenReturn(mockConfig);
@@ -231,7 +231,7 @@ class SpeedtestCliTest {
                             anyBoolean(), serverCaptor.capture()))
                     .thenAnswer(invocation -> null);
 
-            SpeedtestCli.main(args);
+            assertEquals(0, SpeedtestCli.run(args));
 
             final String output = outContent.toString();
             assertTrue(output.isEmpty());
@@ -270,14 +270,14 @@ class SpeedtestCliTest {
              MockedStatic<ServerSettingsService> serverMock = mockStatic(ServerSettingsService.class);
              MockedStatic<SpeedtestController> controllerMock = mockStatic(SpeedtestController.class)) {
 
-            mockedUtil.when(() -> CommandLineUtil.getCommandLine(any(), eq(args))).thenReturn(mockCmd);
+            mockedUtil.when(() -> CommandLineUtil.parseCommandLine(any(), eq(args))).thenReturn(mockCmd);
             mockedUtil.when(CommandLineUtil::createOptions).thenReturn(null);
 
             configMock.when(ConfigSettingsService::requestSetting).thenReturn(mockConfig);
             serverMock.when(() -> ServerSettingsService.requestServerList(1))
                     .thenReturn(List.of(mockServer1, mockServer2));
 
-            SpeedtestCli.main(args);
+            assertEquals(2, SpeedtestCli.run(args));
 
             final String output = outContent.toString();
             assertTrue(output.isEmpty());
@@ -346,7 +346,7 @@ class SpeedtestCliTest {
              MockedStatic<ServerSettingsService> serverMock = mockStatic(ServerSettingsService.class);
              MockedStatic<SpeedtestController> controllerMock = mockStatic(SpeedtestController.class)) {
 
-            mockedUtil.when(() -> CommandLineUtil.getCommandLine(options, args)).thenReturn(cmd);
+            mockedUtil.when(() -> CommandLineUtil.parseCommandLine(options, args)).thenReturn(cmd);
             mockedUtil.when(CommandLineUtil::createOptions).thenReturn(options);
             configMock.when(ConfigSettingsService::requestSetting).thenReturn(mockConfig);
             serverMock.when(() -> ServerSettingsService.requestServerList(1)).thenReturn(servers);
